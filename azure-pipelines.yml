@@ -6,35 +6,45 @@ pool:
 
 variables:
   imageName: req2-api
-  acrName: acrgomi26.azurecr.io
+  acrLoginServer: acrgomi26.azurecr.io
 
 steps:
 
 - script: |
+    shellcheck entrypoint.sh
+  displayName: ShellCheck
+
+- script: |
     docker build -t $(imageName):$(Build.BuildId) .
-  displayName: Build and Test Image
+  displayName: Multi Stage Build and Test
 
 - task: Docker@2
-  displayName: Push Build ID Tag
+  displayName: Login to ACR
   inputs:
-    command: push
-    repository: req2-api
-    containerRegistry: 'VIKAS-NEW-DOCKER-GOMI'
-    tags: |
-      $(Build.BuildId)
+    command: login
+    containerRegistry: 'SVC-NEW-ACR-EVAL'
 
-- task: Docker@2
-  displayName: Push Latest Tag
-  inputs:
-    command: push
-    repository: req2-api
-    containerRegistry: 'VIKAS-NEW-DOCKER-GOMI'
-    tags: |
-      latest
+- script: |
+    docker tag $(imageName):$(Build.BuildId) $(acrLoginServer)/$(imageName):$(Build.BuildId)
+    docker tag $(imageName):$(Build.BuildId) $(acrLoginServer)/$(imageName):latest
+
+    docker push $(acrLoginServer)/$(imageName):$(Build.BuildId)
+    docker push $(acrLoginServer)/$(imageName):latest
+  displayName: Tag and Push Images
+
+- script: |
+    docker run --rm \
+      -v /var/run/docker.sock:/var/run/docker.sock \
+      aquasec/trivy:latest image \
+      --severity HIGH,CRITICAL \
+      --exit-code 0 \
+      $(acrLoginServer)/$(imageName):$(Build.BuildId)
+  displayName: Vulnerability Scan
 
 - script: |
     sed -i "s/IMAGE_TAG/$(Build.BuildId)/g" k8s/deployment.yaml
-  displayName: Set Build Image Tag
+    grep "image:" k8s/deployment.yaml
+  displayName: Set Image Tag
 
 - task: Kubernetes@1
   displayName: Deploy to AKS
@@ -43,12 +53,20 @@ steps:
     kubernetesServiceEndpoint: 'SVC-NEW-AKS-EVAL'
     command: apply
     useConfigurationFile: true
-    configuration: k8s/
+    configuration: 'k8s/'
 
 - task: Kubernetes@1
-  displayName: Check Rollout
+  displayName: Rollout Status
   inputs:
     connectionType: Kubernetes Service Connection
     kubernetesServiceEndpoint: 'SVC-NEW-AKS-EVAL'
     command: rollout
     arguments: 'status deployment/req2-api --timeout=120s'
+
+- task: Kubernetes@1
+  displayName: Verify Pods
+  inputs:
+    connectionType: Kubernetes Service Connection
+    kubernetesServiceEndpoint: 'SVC-NEW-AKS-EVAL'
+    command: get
+    arguments: 'pods -l app=req2-api'
