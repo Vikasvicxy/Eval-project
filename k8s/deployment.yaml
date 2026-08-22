@@ -1,0 +1,58 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: req2-api
+
+spec:
+  replicas: 2
+
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+
+  selector:
+    matchLabels:
+      app: req2-api
+
+  template:
+    metadata:
+      labels:
+        app: req2-api
+
+    spec:
+      containers:
+      - name: req2-api
+        image: acrgomi26.azurecr.io/req2-api:IMAGE_TAG
+
+        ports:
+        - containerPort: 8080
+
+        envFrom:
+        - configMapRef:
+            name: req2-config
+        - secretRef:
+            name: req2-secret
+
+        readinessProbe:
+          httpGet:
+            path: /healthz
+            port: 8080
+
+        livenessProbe:
+          httpGet:
+            path: /healthz
+            port: 8080
+
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 10001
+
+        resources:
+          requests:
+            cpu: "100m"
+            memory: "64Mi"
+          limits:
+            cpu: "250m"
+            memory: "128Mi"

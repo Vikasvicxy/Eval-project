@@ -1,0 +1,54 @@
+trigger:
+- main
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  imageName: req2-api
+  acrName: acrgomi26.azurecr.io
+
+steps:
+
+- script: |
+    docker build -t $(imageName):$(Build.BuildId) .
+  displayName: Build and Test Image
+
+- task: Docker@2
+  displayName: Push Build ID Tag
+  inputs:
+    command: push
+    repository: req2-api
+    containerRegistry: 'ACR-SC'
+    tags: |
+      $(Build.BuildId)
+
+- task: Docker@2
+  displayName: Push Latest Tag
+  inputs:
+    command: push
+    repository: req2-api
+    containerRegistry: 'ACR-SC'
+    tags: |
+      latest
+
+- script: |
+    sed -i "s/IMAGE_TAG/$(Build.BuildId)/g" k8s/deployment.yaml
+  displayName: Set Build Image Tag
+
+- task: Kubernetes@1
+  displayName: Deploy to AKS
+  inputs:
+    connectionType: Kubernetes Service Connection
+    kubernetesServiceEndpoint: 'AKS-SC'
+    command: apply
+    useConfigurationFile: true
+    configuration: k8s/
+
+- task: Kubernetes@1
+  displayName: Check Rollout
+  inputs:
+    connectionType: Kubernetes Service Connection
+    kubernetesServiceEndpoint: 'AKS-SC'
+    command: rollout
+    arguments: 'status deployment/req2-api --timeout=120s'
