@@ -40,7 +40,7 @@ steps:
   displayName: Deploy to AKS
   inputs:
     connectionType: Kubernetes Service Connection
-    kubernetesServiceEndpoint: 'AKS-SC'
+    kubernetesServiceEndpoint: 'SVC-NEW-AKS-EVAL'
     command: apply
     useConfigurationFile: true
     configuration: k8s/
@@ -49,6 +49,6 @@ steps:
   displayName: Check Rollout
   inputs:
     connectionType: Kubernetes Service Connection
-    kubernetesServiceEndpoint: 'AKS-SC'
+    kubernetesServiceEndpoint: 'SVC-NEW-AKS-EVAL'
     command: rollout
     arguments: 'status deployment/req2-api --timeout=120s'
