@@ -22,7 +22,7 @@ steps:
   displayName: Login to ACR
   inputs:
     command: login
-    containerRegistry: 'SVC-NEW-ACR-EVAL'
+    containerRegistry: 'ACR-GOMI-SC'
 
 - script: |
     docker tag $(imageName):$(Build.BuildId) $(acrLoginServer)/$(imageName):$(Build.BuildId)
