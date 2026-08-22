@@ -19,7 +19,7 @@ steps:
   inputs:
     command: push
     repository: req2-api
-    containerRegistry: 'ACR-SC'
+    containerRegistry: 'VIKAS-NEW-DOCKER-GOMI'
     tags: |
       $(Build.BuildId)
 
@@ -28,7 +28,7 @@ steps:
   inputs:
     command: push
     repository: req2-api
-    containerRegistry: 'ACR-SC'
+    containerRegistry: 'VIKAS-NEW-DOCKER-GOMI'
     tags: |
       latest
 
